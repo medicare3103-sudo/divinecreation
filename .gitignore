@@ -1,0 +1,21 @@
+# Dependencies
+node_modules/
+frontend/node_modules/
+backend/.venv/
+__pycache__/
+*.pyc
+
+# Builds & env secrets
+frontend/dist/
+.env
+frontend/.env
+backend/.env
+.vercel/
+
+# Runtime local data & uploads
+backend/app/data/store.json
+backend/uploads/*
+!backend/uploads/.gitkeep
+
+# OS
+.DS_Store
