@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
 Disallow: /admin
-Sitemap: https://divinecreation.example/sitemap.xml
+
+Sitemap: https://www.divinecreation.co.in/sitemap.xml

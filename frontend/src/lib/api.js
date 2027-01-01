@@ -1,5 +1,9 @@
 import { SITE_CONFIG } from '../config/siteConfig';
-import { FALLBACK_CATEGORIES, FALLBACK_SEO_PAGES } from '../data/fallbackCatalog';
+import {
+  FALLBACK_CATEGORIES,
+  FALLBACK_PRODUCTS,
+  FALLBACK_SEO_PAGES,
+} from '../data/fallbackCatalog';
 
 const BASE = SITE_CONFIG.apiBaseUrl;
 
@@ -40,7 +44,30 @@ export async function apiRequest(path, options = {}) {
   return data;
 }
 
-export function getProducts(params = {}) {
+function filterFallbackProducts(params = {}) {
+  const cat = (params.category || '').toLowerCase();
+  const q = (params.q || '').toLowerCase().trim();
+  return FALLBACK_PRODUCTS.filter((p) => {
+    if (!p.is_published) return false;
+    if (cat && p.category_slug.toLowerCase() !== cat) return false;
+    if (params.featured && !p.featured) return false;
+    if (q) {
+      const hay = [
+        p.name,
+        p.category_name,
+        p.fabric_type,
+        p.description,
+        ...(p.applications || []),
+      ]
+        .join(' ')
+        .toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+}
+
+export async function getProducts(params = {}) {
   const qs = new URLSearchParams();
   Object.entries(params).forEach(([key, val]) => {
     if (val !== undefined && val !== null && val !== '') {
@@ -48,11 +75,27 @@ export function getProducts(params = {}) {
     }
   });
   const query = qs.toString();
-  return apiRequest(`/api/products${query ? `?${query}` : ''}`);
+  try {
+    return await apiRequest(`/api/products${query ? `?${query}` : ''}`);
+  } catch {
+    return filterFallbackProducts(params);
+  }
 }
 
-export function getProductBySlug(slug) {
-  return apiRequest(`/api/products/${encodeURIComponent(slug)}`);
+export async function getProductBySlug(slug) {
+  try {
+    return await apiRequest(`/api/products/${encodeURIComponent(slug)}`);
+  } catch {
+    const product = FALLBACK_PRODUCTS.find((p) => p.slug === slug && p.is_published);
+    if (!product) throw new Error('Product not found.');
+    const sameCat = FALLBACK_PRODUCTS.filter(
+      (p) => p.category_slug === product.category_slug && p.slug !== slug
+    );
+    const others = FALLBACK_PRODUCTS.filter(
+      (p) => p.slug !== slug && !sameCat.some((s) => s.slug === p.slug)
+    );
+    return { product, related: [...sameCat, ...others].slice(0, 3) };
+  }
 }
 
 export async function getCategories() {
@@ -77,7 +120,10 @@ export async function getSeoPage(slug) {
   } catch {
     const page = FALLBACK_SEO_PAGES.find((p) => p.slug === slug);
     if (!page) throw new Error('Page not found.');
-    return { page, products: [] };
+    const products = page.category_slug
+      ? FALLBACK_PRODUCTS.filter((p) => p.category_slug === page.category_slug)
+      : FALLBACK_PRODUCTS.slice(0, 6);
+    return { page, products: products.slice(0, 6) };
   }
 }
 
@@ -118,6 +164,13 @@ export function adminUpdateProduct(id, payload) {
   });
 }
 
+export function adminReorderProducts(orderedIds) {
+  return apiRequest('/api/admin/products/reorder', {
+    method: 'POST',
+    body: JSON.stringify({ ordered_ids: orderedIds }),
+  });
+}
+
 export function adminDeleteProduct(id) {
   return apiRequest(`/api/admin/products/${id}`, { method: 'DELETE' });
 }
@@ -137,6 +190,13 @@ export function adminUpdateCategory(id, payload) {
   return apiRequest(`/api/admin/categories/${id}`, {
     method: 'PUT',
     body: JSON.stringify(payload),
+  });
+}
+
+export function adminReorderCategories(orderedIds) {
+  return apiRequest('/api/admin/categories/reorder', {
+    method: 'POST',
+    body: JSON.stringify({ ordered_ids: orderedIds }),
   });
 }
 

@@ -37,19 +37,22 @@ export default function Footer() {
             </Link>
             <p className="small mb-3" style={{ color: 'rgba(247,244,237,0.72)', maxWidth: '34ch' }}>
               Premium Textile Manufacturer &amp; Wholesaler based in Surat, Gujarat, India.
-              Factory-direct B2B supply of shirting, abaya, Nida, crepe, polyester, and blended fabrics.
+              Factory-direct B2B supply across shirting, suiting, velvet, jacquard, digital print,
+              BSY × BSY, cotton, silk, and embellished fabrics.
             </p>
             <div className="d-flex flex-column gap-2 small" style={{ color: 'rgba(247,244,237,0.78)' }}>
               <div className="d-flex align-items-start gap-2">
                 <MapPin size={15} className="mt-1 flex-shrink-0" style={{ color: 'var(--dc-gold-light)' }} />
                 <span>{SITE_CONFIG.address.full}</span>
               </div>
-              <div className="d-flex align-items-center gap-2">
-                <Mail size={15} className="flex-shrink-0" style={{ color: 'var(--dc-gold-light)' }} />
-                <a href={`mailto:${SITE_CONFIG.email}`} className="dc-footer-link py-0">
-                  {SITE_CONFIG.email}
-                </a>
-              </div>
+              {SITE_CONFIG.email && (
+                <div className="d-flex align-items-center gap-2">
+                  <Mail size={15} className="flex-shrink-0" style={{ color: 'var(--dc-gold-light)' }} />
+                  <a href={`mailto:${SITE_CONFIG.email}`} className="dc-footer-link py-0">
+                    {SITE_CONFIG.email}
+                  </a>
+                </div>
+              )}
               <div className="d-flex align-items-center gap-2">
                 <MessageCircle size={15} className="flex-shrink-0" style={{ color: 'var(--dc-gold-light)' }} />
                 <a
@@ -58,7 +61,7 @@ export default function Footer() {
                   rel="noopener noreferrer"
                   className="dc-footer-link py-0"
                 >
-                  WhatsApp Wholesale Desk
+                  WhatsApp: {SITE_CONFIG.whatsappDisplay}
                 </a>
               </div>
             </div>
@@ -74,10 +77,14 @@ export default function Footer() {
             </h3>
             <ul className="list-unstyled mb-0">
               <li><Link to="/collections?category=shirting-fabrics" className="dc-footer-link">Shirting Fabrics</Link></li>
-              <li><Link to="/collections?category=abaya-burqa-fabrics" className="dc-footer-link">Abaya &amp; Burqa</Link></li>
-              <li><Link to="/collections?category=polyester-fabrics" className="dc-footer-link">Polyester Fabrics</Link></li>
-              <li><Link to="/collections?category=blended-fabrics" className="dc-footer-link">Blended Fabrics</Link></li>
-              <li><Link to="/collections?category=other-fabrics" className="dc-footer-link">Other &amp; Custom</Link></li>
+              <li><Link to="/collections?category=suiting-fabrics" className="dc-footer-link">Suiting Fabrics</Link></li>
+              <li><Link to="/collections?category=velvet-fabrics" className="dc-footer-link">Velvet Fabrics</Link></li>
+              <li><Link to="/collections?category=jacquard-fabrics" className="dc-footer-link">Jacquard Fabrics</Link></li>
+              <li><Link to="/collections?category=digital-printed-fabrics" className="dc-footer-link">Digital Printed</Link></li>
+              <li><Link to="/collections?category=bsy-x-bsy-fabrics" className="dc-footer-link">BSY × BSY</Link></li>
+              <li><Link to="/collections?category=cotton-fabrics" className="dc-footer-link">Cotton Fabrics</Link></li>
+              <li><Link to="/collections?category=silk-fabrics" className="dc-footer-link">Silk Fabrics</Link></li>
+              <li><Link to="/collections?category=embellished-fabrics" className="dc-footer-link">Embellished Fabrics</Link></li>
             </ul>
           </div>
 

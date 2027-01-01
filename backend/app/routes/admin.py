@@ -21,6 +21,7 @@ from app.models import (
     EnquiryStatusUpdate,
     ProductCreate,
     ProductUpdate,
+    ReorderRequest,
 )
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
@@ -67,8 +68,10 @@ async def admin_dashboard(current=Depends(get_current_admin)):
         "storage_mode": db.mode,
         "counts": {
             "products": len(products),
-            "live_products": sum(1 for p in products if p.get("is_live", True)),
+            "published_products": sum(1 for p in products if p.get("is_published", True)),
+            "live_products": sum(1 for p in products if p.get("is_published", True)),
             "categories": len(categories),
+            "published_categories": sum(1 for c in categories if c.get("is_published", True)),
             "enquiries": len(enquiries),
             "new_enquiries": by_status.get("New", 0),
             "sample_requests": sum(
@@ -108,6 +111,11 @@ async def admin_create_product(payload: ProductCreate, current=Depends(get_curre
     return await db.create_product(payload.model_dump())
 
 
+@router.post("/products/reorder")
+async def admin_reorder_products(payload: ReorderRequest, current=Depends(get_current_admin)):
+    return await db.reorder_products(payload.ordered_ids)
+
+
 @router.put("/products/{product_id}")
 async def admin_update_product(
     product_id: str, payload: ProductUpdate, current=Depends(get_current_admin)
@@ -135,6 +143,11 @@ async def admin_list_categories(current=Depends(get_current_admin)):
 @router.post("/categories", status_code=status.HTTP_201_CREATED)
 async def admin_create_category(payload: CategoryCreate, current=Depends(get_current_admin)):
     return await db.create_category(payload.model_dump())
+
+
+@router.post("/categories/reorder")
+async def admin_reorder_categories(payload: ReorderRequest, current=Depends(get_current_admin)):
+    return await db.reorder_categories(payload.ordered_ids)
 
 
 @router.put("/categories/{cat_id}")

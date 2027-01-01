@@ -11,6 +11,14 @@ export default function AboutPage() {
     description:
       'Learn about Divine Creation, a textile manufacturer, wholesaler and exporter based in Saroli, Surat, Gujarat, India.',
     canonicalPath: '/about',
+    structuredData: {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_CONFIG.siteUrl}/` },
+        { '@type': 'ListItem', position: 2, name: 'About Us', item: `${SITE_CONFIG.siteUrl}/about` },
+      ],
+    },
   });
 
   return (
@@ -46,9 +54,9 @@ export default function AboutPage() {
                 <span className="dc-eyebrow">Who We Are</span>
                 <h2 className="dc-section-title">Premium Quality Without Premium Prices.</h2>
                 <p className="dc-lead mb-3">
-                  We manufacture and supply premium-quality shirting, abaya, burqa and fashion
-                  fabrics directly from India, offering competitive wholesale pricing, consistent
-                  quality and reliable bulk supply to international buyers.
+                  We supply wholesale shirting, suiting, velvet, jacquard (including Velvet Brasso),
+                  digital printed, BSY × BSY, cotton, silk, and embellished fabrics directly from
+                  India, offering competitive wholesale pricing and dependable B2B communication.
                 </p>
                 <p className="mb-4" style={{ color: 'var(--dc-muted)' }}>
                   Rather than positioning ourselves as a discount broker, Divine Creation is built

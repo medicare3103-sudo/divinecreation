@@ -40,27 +40,27 @@ export const WHY_CHOOSE_ITEMS = [
 export const MANUFACTURING_STAGES = [
   {
     step: '01',
-    title: 'Textile Weaving',
-    caption: 'Illustrative Surat-style weaving visual — replace with verified company photography',
+    title: 'Airjet Loom Weaving',
+    caption: 'Illustrative visual — replace with verified company photography',
     description:
-      'Precision weave construction tuned for hand-feel, tensile strength, drape, and garment end-use across shirting, modestwear, and blended lines.',
-    image: '/images/manufacturing-looms.jpg',
+      'High-consistency airjet weave construction tuned for hand-feel, smooth finish, drape, and garment end-use across core fabric lines.',
+    image: '/images/gallery-airjet.jpg',
   },
   {
     step: '02',
     title: 'Fabric Dyeing & Shade Control',
-    caption: 'Illustrative textile visual — replace with verified company photography',
+    caption: 'Illustrative visual — replace with verified company photography',
     description:
-      'Rich jet-black modestwear tones, crisp shirting neutrals, and seasonal colourways planned around batch-to-batch shade focus.',
-    image: '/images/col-polyester.jpg',
+      'Consistent solid dyes, rich occasion shades, and curated colour palettes managed with focus on repeat-order uniformity.',
+    image: '/images/cat-velvet.jpg',
   },
   {
     step: '03',
-    title: 'Processing & Finishing',
-    caption: 'Illustrative craft visual — replace with verified company photography',
+    title: 'Powerloom Production & Finishing',
+    caption: 'Illustrative visual — replace with verified company photography',
     description:
-      'Targeted soft-hand, matte anti-cling, or easy-care finishes tailored to climate comfort and commercial laundering expectations.',
-    image: '/images/manufacturing-weave.jpg',
+      'Dependable powerloom weaving and targeted soft-hand, matte anti-cling, or easy-care finishes tailored to bulk commercial programs.',
+    image: '/images/gallery-powerloom.jpg',
   },
   {
     step: '04',
@@ -137,12 +137,12 @@ export const TRUST_PILLARS = [
 ];
 
 export const SEO_GUIDE_LINKS = [
-  { slug: 'cotton-shirting-fabric-manufacturer', label: 'Cotton Shirting Fabric Manufacturer' },
-  { slug: 'polyester-shirting-fabric-supplier', label: 'Polyester Shirting Fabric Supplier' },
-  { slug: 'polyester-fabric-manufacturer-in-india', label: 'Polyester Fabric Manufacturer in India' },
-  { slug: 'nida-fabric-wholesale-supplier', label: 'Nida Fabric Wholesale Supplier' },
-  { slug: 'abaya-fabric-manufacturer-in-india', label: 'Abaya Fabric Manufacturer in India' },
-  { slug: 'crepe-fabric-wholesale-supplier', label: 'Crepe Fabric Wholesale Supplier' },
-  { slug: 'polyester-cotton-blend-fabric', label: 'Polyester Cotton Blend Fabric' },
-  { slug: 'wholesale-fabric-exporter-from-surat-india', label: 'Wholesale Fabric Exporter from Surat' },
+  { slug: 'shirting-fabrics-manufacturer-surat', label: 'Shirting Fabrics Manufacturer' },
+  { slug: 'suiting-fabrics-wholesale-india', label: 'Suiting Fabrics Wholesale' },
+  { slug: 'velvet-fabrics-wholesale-surat', label: 'Velvet Fabrics Wholesale' },
+  { slug: 'jacquard-velvet-brasso-fabrics-india', label: 'Jacquard & Velvet Brasso' },
+  { slug: 'digital-printed-fabrics-wholesale-surat', label: 'Digital Printed Fabrics' },
+  { slug: 'bsy-x-bsy-fabrics-wholesale-india', label: 'BSY × BSY Fabrics Wholesale' },
+  { slug: 'cotton-and-silk-fabrics-wholesale-surat', label: 'Cotton & Silk Fabrics' },
+  { slug: 'embellished-embroidered-beaded-fabrics-india', label: 'Embellished Fabrics Wholesale' },
 ];

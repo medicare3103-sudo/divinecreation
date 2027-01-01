@@ -24,17 +24,17 @@ class Settings:
         origin.strip()
         for origin in os.getenv(
             "CORS_ORIGINS",
-            "http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173",
+            "http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,https://www.divinecreation.co.in,https://divinecreation.co.in",
         ).split(",")
         if origin.strip()
     ]
 
-    COMPANY_EMAIL: str = os.getenv("COMPANY_EMAIL", "enquiries@divinecreation.example")
-    COMPANY_WHATSAPP: str = os.getenv("COMPANY_WHATSAPP", "910000000000")
+    COMPANY_EMAIL: str = os.getenv("COMPANY_EMAIL", "inquiry@divinecreation.co.in")
+    COMPANY_WHATSAPP: str = os.getenv("COMPANY_WHATSAPP", "919737250868")
     COMPANY_ADDRESS: str = os.getenv(
         "COMPANY_ADDRESS", "F-217 RRTM-2, Saroli, Surat, Gujarat, India"
     )
-    SITE_URL: str = os.getenv("SITE_URL", "https://divinecreation.example").rstrip("/")
+    SITE_URL: str = os.getenv("SITE_URL", "https://www.divinecreation.co.in").rstrip("/")
 
     DATA_FILE: Path = BASE_DIR / "app" / "data" / "store.json"
     UPLOAD_DIR: Path = BASE_DIR / "uploads"

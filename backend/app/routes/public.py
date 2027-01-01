@@ -35,8 +35,8 @@ async def get_public_config():
 
 @router.get("/categories")
 async def list_categories():
-    categories = await db.list_categories()
-    products = await db.list_products()
+    categories = await db.list_categories(published_only=True)
+    products = await db.list_products(published_only=True)
     counts: dict[str, int] = {}
     for p in products:
         slug = p.get("category_slug", "")
@@ -70,20 +70,23 @@ async def list_products(
         application=application,
         q=q,
         featured=featured,
+        published_only=True,
     )
 
 
 @router.get("/products/{slug}")
 async def get_product_detail(slug: str):
     product = await db.get_product_by_slug(slug)
-    if not product:
+    if not product or not product.get("is_published", True):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Product not found."
         )
-    all_products = await db.list_products(category=product.get("category_slug"))
-    related = [p for p in all_products if p["slug"] != slug][:3]
+    same_cat = await db.list_products(
+        category=product.get("category_slug"), published_only=True
+    )
+    related = [p for p in same_cat if p["slug"] != slug][:3]
     if len(related) < 3:
-        others = await db.list_products()
+        others = await db.list_products(published_only=True)
         seen = {slug, *[r["slug"] for r in related]}
         for o in others:
             if o["slug"] not in seen:
@@ -107,13 +110,12 @@ async def get_seo_page(slug: str):
             status_code=status.HTTP_404_NOT_FOUND, detail="Page not found."
         )
     cat_slug = page.get("category_slug") or None
-    products = await db.list_products(category=cat_slug)
+    products = await db.list_products(category=cat_slug, published_only=True)
     return {"page": page, "products": products[:6]}
 
 
 @router.post("/enquiries", status_code=status.HTTP_201_CREATED)
 async def submit_enquiry(payload: EnquiryCreate):
-    # Honeypot spam check
     if payload.website and payload.website.strip():
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -123,8 +125,8 @@ async def submit_enquiry(payload: EnquiryCreate):
     record = await db.create_enquiry(payload.model_dump())
     return {
         "message": (
-            "Thank you for contacting Divine Creation. Our export desk has recorded "
-            "your wholesale enquiry and will respond with specifications, sample options, "
+            "Thank you for contacting Divine Creation. Our Surat team has recorded "
+            "your enquiry and will connect with you regarding specifications, samples, "
             "and competitive factory-direct pricing."
         ),
         "reference_id": record["reference_id"],

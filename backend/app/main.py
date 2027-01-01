@@ -63,8 +63,10 @@ async def sitemap_xml():
         "/privacy-policy",
         "/terms",
     ]
+    products = await db.list_products(published_only=True)
     urls = list(static_paths)
     urls.extend([f"/fabrics/{p['slug']}" for p in SEO_LANDING_PAGES])
+    urls.extend([f"/products/{p['slug']}" for p in products])
 
     entries = "\n".join(
         f"  <url><loc>{settings.SITE_URL}{path}</loc></url>" for path in urls

@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from typing import Optional
 from pydantic import BaseModel, EmailStr, Field
 
@@ -39,6 +41,7 @@ class CategoryBase(BaseModel):
     image_url: str = Field(default="/images/col-shirting.jpg")
     subcategories: list[str] = Field(default_factory=list)
     availability_status: str = Field(default="Live")  # Live | Configurable | Coming Soon
+    is_published: bool = Field(default=True)
     display_order: int = Field(default=10)
 
 
@@ -54,6 +57,7 @@ class CategoryUpdate(BaseModel):
     image_url: Optional[str] = None
     subcategories: Optional[list[str]] = None
     availability_status: Optional[str] = None
+    is_published: Optional[bool] = None
     display_order: Optional[int] = None
 
 
@@ -63,24 +67,26 @@ class ProductBase(BaseModel):
     category_slug: str = Field(..., min_length=2, max_length=140)
     category_name: str = Field(..., min_length=2, max_length=120)
     fabric_type: str = Field(default="", max_length=100)
-    composition: str = Field(..., min_length=2, max_length=160)
-    gsm: int = Field(..., ge=20, le=900)
-    gsm_label: Optional[str] = Field(default=None, max_length=60)
-    width: str = Field(..., min_length=2, max_length=80)
+    composition: str = Field(default="", max_length=160)
+    gsm: Optional[int] = Field(default=None, ge=20, le=900)
+    gsm_label: Optional[str] = Field(default="", max_length=60)
+    width: str = Field(default="", max_length=80)
     colors: list[str] = Field(default_factory=list)
     weave: str = Field(default="", max_length=120)
     finish: str = Field(default="", max_length=140)
-    moq: str = Field(default="On Enquiry", max_length=100)
+    moq: str = Field(default="", max_length=100)
     sample_available: bool = Field(default=True)
     applications: list[str] = Field(default_factory=list)
-    description: str = Field(..., min_length=10, max_length=2000)
+    description: str = Field(..., min_length=5, max_length=2000)
     image_url: str = Field(default="/images/col-shirting.jpg")
     gallery_urls: list[str] = Field(default_factory=list)
     featured: bool = Field(default=False)
     is_live: bool = Field(default=True)
-    is_sample_data: bool = Field(default=True)
-    seo_title: Optional[str] = Field(default=None, max_length=200)
-    seo_description: Optional[str] = Field(default=None, max_length=360)
+    is_published: bool = Field(default=True)
+    is_sample_data: bool = Field(default=False)
+    display_order: int = Field(default=100)
+    seo_title: Optional[str] = Field(default="", max_length=200)
+    seo_description: Optional[str] = Field(default="", max_length=360)
 
 
 class ProductCreate(ProductBase):
@@ -108,9 +114,15 @@ class ProductUpdate(BaseModel):
     gallery_urls: Optional[list[str]] = None
     featured: Optional[bool] = None
     is_live: Optional[bool] = None
+    is_published: Optional[bool] = None
     is_sample_data: Optional[bool] = None
+    display_order: Optional[int] = None
     seo_title: Optional[str] = None
     seo_description: Optional[str] = None
+
+
+class ReorderRequest(BaseModel):
+    ordered_ids: list[str] = Field(..., min_length=1)
 
 
 class EnquiryCreate(BaseModel):

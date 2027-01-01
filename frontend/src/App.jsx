@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { Route, Routes, useLocation } from 'react-router-dom';
+import ProductDetailPage from './pages/ProductDetailPage';
 import { AnimatePresence, motion, MotionConfig, useReducedMotion } from 'framer-motion';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
@@ -86,7 +87,7 @@ export default function App() {
               <Route path="/" element={<HomePage />} />
               <Route path="/about" element={<AboutPage />} />
               <Route path="/collections" element={<CollectionsPage />} />
-              <Route path="/products/:slug" element={<Navigate to="/collections" replace />} />
+              <Route path="/products/:slug" element={<ProductDetailPage />} />
               <Route path="/manufacturing" element={<ManufacturingPage />} />
               <Route path="/wholesale-export" element={<WholesaleExportPage />} />
               <Route path="/contact" element={<ContactPage />} />

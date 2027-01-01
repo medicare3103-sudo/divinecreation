@@ -17,6 +17,14 @@ export default function ContactPage() {
     description:
       'Contact Divine Creation in Surat, Gujarat, India for wholesale fabric quotes, custom specifications, and international sample enquiries.',
     canonicalPath: '/contact',
+    structuredData: {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_CONFIG.siteUrl}/` },
+        { '@type': 'ListItem', position: 2, name: 'Contact', item: `${SITE_CONFIG.siteUrl}/contact` },
+      ],
+    },
   });
 
   return (
@@ -49,15 +57,17 @@ export default function ContactPage() {
                         <span>{SITE_CONFIG.address.full}</span>
                       </div>
                     </div>
-                    <div className="d-flex align-items-start gap-2">
-                      <Mail size={17} className="mt-1 flex-shrink-0" style={{ color: 'var(--dc-burgundy)' }} />
-                      <div>
-                        <strong className="d-block">Business Email</strong>
-                        <a href={`mailto:${SITE_CONFIG.email}`} className="text-decoration-underline">
-                          {SITE_CONFIG.email}
-                        </a>
+                    {SITE_CONFIG.email && (
+                      <div className="d-flex align-items-start gap-2">
+                        <Mail size={17} className="mt-1 flex-shrink-0" style={{ color: 'var(--dc-burgundy)' }} />
+                        <div>
+                          <strong className="d-block">Business Email</strong>
+                          <a href={`mailto:${SITE_CONFIG.email}`} className="text-decoration-underline">
+                            {SITE_CONFIG.email}
+                          </a>
+                        </div>
                       </div>
-                    </div>
+                    )}
                     <div className="d-flex align-items-start gap-2">
                       <MessageCircle size={17} className="mt-1 flex-shrink-0" style={{ color: 'var(--dc-burgundy)' }} />
                       <div>
@@ -68,8 +78,11 @@ export default function ContactPage() {
                           rel="noopener noreferrer"
                           className="text-decoration-underline"
                         >
-                          Open WhatsApp Chat
+                          {SITE_CONFIG.whatsappDisplay}
                         </a>
+                        <span className="d-block mt-1" style={{ fontSize: '0.75rem', color: 'var(--dc-muted)' }}>
+                          Tap to start a direct WhatsApp chat with our Surat team.
+                        </span>
                       </div>
                     </div>
                   </div>

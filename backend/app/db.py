@@ -8,7 +8,7 @@ from typing import Any, Optional
 
 from app.auth import hash_password
 from app.config import settings
-from app.seed_data import SEED_CATEGORIES, SEED_PRODUCTS
+from app.seed_data import SEED_CATEGORIES, SEED_PRODUCTS, SEED_VERSION
 
 
 def utc_now_iso() -> str:
@@ -34,6 +34,7 @@ class DataStore:
         self.mongo_db = None
         self._lock = asyncio.Lock()
         self._cache: dict[str, Any] = {
+            "seed_version": "",
             "categories": [],
             "products": [],
             "enquiries": [],
@@ -46,12 +47,13 @@ class DataStore:
                 from motor.motor_asyncio import AsyncIOMotorClient
 
                 client = AsyncIOMotorClient(
-                    settings.MONGODB_URI, serverSelectionTimeoutMS=3000
+                    settings.MONGODB_URI, serverSelectionTimeoutMS=10000
                 )
                 await client.admin.command("ping")
                 self.mongo_client = client
                 self.mongo_db = client[settings.MONGODB_DB_NAME]
                 self.mode = "mongodb"
+                print(f"[DB] Connected to MongoDB database: {settings.MONGODB_DB_NAME}")
                 await self._seed_mongo()
                 return
             except Exception as exc:
@@ -71,12 +73,19 @@ class DataStore:
             try:
                 raw = settings.DATA_FILE.read_text(encoding="utf-8")
                 loaded = json.loads(raw)
+                self._cache["seed_version"] = loaded.get("seed_version", "")
                 for key in ("categories", "products", "enquiries", "admins"):
                     self._cache[key] = loaded.get(key, [])
                 return
             except Exception as exc:
                 print(f"[DB] Failed reading JSON store ({exc}); re-initializing.")
-        self._cache = {"categories": [], "products": [], "enquiries": [], "admins": []}
+        self._cache = {
+            "seed_version": "",
+            "categories": [],
+            "products": [],
+            "enquiries": [],
+            "admins": [],
+        }
 
     async def _save_json(self) -> None:
         tmp = settings.DATA_FILE.with_suffix(".tmp")
@@ -86,16 +95,19 @@ class DataStore:
     async def _seed_json(self) -> None:
         async with self._lock:
             changed = False
-            if not self._cache["categories"]:
-                self._cache["categories"] = [
-                    {**c, "created_at": utc_now_iso()} for c in SEED_CATEGORIES
-                ]
-                changed = True
-            if not self._cache["products"]:
+            needs_catalog_reset = (
+                self._cache.get("seed_version") != SEED_VERSION
+                or not self._cache["categories"]
+                or not self._cache["products"]
+            )
+            if needs_catalog_reset:
+                # Preserve existing enquiries and admin accounts while migrating catalogue to final 9 categories
+                now = utc_now_iso()
+                self._cache["categories"] = [{**c, "created_at": now} for c in SEED_CATEGORIES]
                 self._cache["products"] = [
-                    {**p, "created_at": utc_now_iso(), "updated_at": utc_now_iso()}
-                    for p in SEED_PRODUCTS
+                    {**p, "created_at": now, "updated_at": now} for p in SEED_PRODUCTS
                 ]
+                self._cache["seed_version"] = SEED_VERSION
                 changed = True
             if not any(a["email"] == settings.ADMIN_EMAIL for a in self._cache["admins"]):
                 self._cache["admins"].append(
@@ -114,17 +126,23 @@ class DataStore:
 
     async def _seed_mongo(self) -> None:
         assert self.mongo_db is not None
-        if await self.mongo_db.categories.count_documents({}) == 0:
+        meta = await self.mongo_db.meta.find_one({"_id": "catalog"})
+        if not meta or meta.get("seed_version") != SEED_VERSION:
+            now = utc_now_iso()
+            await self.mongo_db.categories.delete_many({})
+            await self.mongo_db.products.delete_many({})
             await self.mongo_db.categories.insert_many(
-                [{**c, "created_at": utc_now_iso()} for c in SEED_CATEGORIES]
+                [{**c, "created_at": now} for c in SEED_CATEGORIES]
             )
-        if await self.mongo_db.products.count_documents({}) == 0:
             await self.mongo_db.products.insert_many(
-                [
-                    {**p, "created_at": utc_now_iso(), "updated_at": utc_now_iso()}
-                    for p in SEED_PRODUCTS
-                ]
+                [{**p, "created_at": now, "updated_at": now} for p in SEED_PRODUCTS]
             )
+            await self.mongo_db.meta.update_one(
+                {"_id": "catalog"},
+                {"$set": {"seed_version": SEED_VERSION, "updated_at": now}},
+                upsert=True,
+            )
+
         existing_admin = await self.mongo_db.admins.find_one({"email": settings.ADMIN_EMAIL})
         if not existing_admin:
             await self.mongo_db.admins.insert_one(
@@ -150,19 +168,21 @@ class DataStore:
         )
 
     # ---------- Categories ----------
-    async def list_categories(self) -> list[dict[str, Any]]:
+    async def list_categories(self, *, published_only: bool = False) -> list[dict[str, Any]]:
         if self.mode == "mongodb":
-            docs = await self.mongo_db.categories.find().sort("display_order", 1).to_list(200)
+            query = {"is_published": {"$ne": False}} if published_only else {}
+            docs = await self.mongo_db.categories.find(query).sort("display_order", 1).to_list(200)
             return [clean_doc(d) for d in docs]
-        return sorted(
-            [dict(c) for c in self._cache["categories"]],
-            key=lambda x: x.get("display_order", 99),
-        )
+        items = [dict(c) for c in self._cache["categories"]]
+        if published_only:
+            items = [c for c in items if c.get("is_published", True)]
+        return sorted(items, key=lambda x: (x.get("display_order", 99), x.get("name", "")))
 
     async def create_category(self, data: dict[str, Any]) -> dict[str, Any]:
         doc = {
             **data,
             "id": data.get("id") or f"cat-{uuid.uuid4().hex[:8]}",
+            "is_published": data.get("is_published", True),
             "created_at": utc_now_iso(),
         }
         if self.mode == "mongodb":
@@ -191,6 +211,25 @@ class DataStore:
                     return dict(updated)
         return None
 
+    async def reorder_categories(self, ordered_ids: list[str]) -> list[dict[str, Any]]:
+        if self.mode == "mongodb":
+            for pos, cid in enumerate(ordered_ids, start=1):
+                await self.mongo_db.categories.update_one(
+                    {"id": cid}, {"$set": {"display_order": pos, "updated_at": utc_now_iso()}}
+                )
+            return await self.list_categories()
+        async with self._lock:
+            order_map = {cid: pos for pos, cid in enumerate(ordered_ids, start=1)}
+            for idx, c in enumerate(self._cache["categories"]):
+                if c["id"] in order_map:
+                    self._cache["categories"][idx] = {
+                        **c,
+                        "display_order": order_map[c["id"]],
+                        "updated_at": utc_now_iso(),
+                    }
+            await self._save_json()
+        return await self.list_categories()
+
     async def delete_category(self, cat_id: str) -> bool:
         if self.mode == "mongodb":
             res = await self.mongo_db.categories.delete_one({"id": cat_id})
@@ -217,24 +256,27 @@ class DataStore:
         application: Optional[str] = None,
         q: Optional[str] = None,
         featured: Optional[bool] = None,
+        published_only: bool = False,
     ) -> list[dict[str, Any]]:
         if self.mode == "mongodb":
-            docs = await self.mongo_db.products.find().sort("created_at", -1).to_list(500)
+            docs = await self.mongo_db.products.find().sort("display_order", 1).to_list(500)
             items = [clean_doc(d) for d in docs]
         else:
             items = [dict(p) for p in self._cache["products"]]
 
         def matches(p: dict[str, Any]) -> bool:
+            if published_only and not p.get("is_published", True):
+                return False
             if category and p.get("category_slug", "").lower() != category.lower():
                 return False
             if fabric_type and fabric_type.lower() not in p.get("fabric_type", "").lower():
                 return False
             if composition and composition.lower() not in p.get("composition", "").lower():
                 return False
-            gsm = int(p.get("gsm") or 0)
-            if gsm_min is not None and gsm < gsm_min:
+            raw_gsm = p.get("gsm")
+            if gsm_min is not None and (raw_gsm is None or int(raw_gsm) < gsm_min):
                 return False
-            if gsm_max is not None and gsm > gsm_max:
+            if gsm_max is not None and (raw_gsm is None or int(raw_gsm) > gsm_max):
                 return False
             if width and width.lower() not in p.get("width", "").lower():
                 return False
@@ -266,7 +308,8 @@ class DataStore:
                     return False
             return True
 
-        return [p for p in items if matches(p)]
+        filtered = [p for p in items if matches(p)]
+        return sorted(filtered, key=lambda x: (x.get("display_order", 999), x.get("name", "")))
 
     async def get_product_by_slug(self, slug: str) -> Optional[dict[str, Any]]:
         if self.mode == "mongodb":
@@ -283,6 +326,7 @@ class DataStore:
         doc = {
             **data,
             "id": data.get("id") or f"prod-{uuid.uuid4().hex[:8]}",
+            "is_published": data.get("is_published", True),
             "created_at": now,
             "updated_at": now,
         }
@@ -290,12 +334,12 @@ class DataStore:
             await self.mongo_db.products.insert_one(dict(doc))
             return doc
         async with self._lock:
-            self._cache["products"].insert(0, doc)
+            self._cache["products"].append(doc)
             await self._save_json()
         return doc
 
     async def update_product(self, product_id: str, patch: dict[str, Any]) -> Optional[dict[str, Any]]:
-        updates = {k: v for k, v in patch.items() if v is not None}
+        updates = dict(patch)
         if not updates:
             return await self.get_product_by_id(product_id)
         updates["updated_at"] = utc_now_iso()
@@ -310,6 +354,25 @@ class DataStore:
                     await self._save_json()
                     return dict(updated)
         return None
+
+    async def reorder_products(self, ordered_ids: list[str]) -> list[dict[str, Any]]:
+        if self.mode == "mongodb":
+            for pos, pid in enumerate(ordered_ids, start=1):
+                await self.mongo_db.products.update_one(
+                    {"id": pid}, {"$set": {"display_order": pos, "updated_at": utc_now_iso()}}
+                )
+            return await self.list_products()
+        async with self._lock:
+            order_map = {pid: pos for pos, pid in enumerate(ordered_ids, start=1)}
+            for idx, p in enumerate(self._cache["products"]):
+                if p["id"] in order_map:
+                    self._cache["products"][idx] = {
+                        **p,
+                        "display_order": order_map[p["id"]],
+                        "updated_at": utc_now_iso(),
+                    }
+            await self._save_json()
+        return await self.list_products()
 
     async def delete_product(self, product_id: str) -> bool:
         if self.mode == "mongodb":
@@ -335,7 +398,7 @@ class DataStore:
             "created_at": utc_now_iso(),
             "updated_at": utc_now_iso(),
         }
-        doc.pop("website", None)  # strip honeypot
+        doc.pop("website", None)
         if self.mode == "mongodb":
             await self.mongo_db.enquiries.insert_one(dict(doc))
             return doc

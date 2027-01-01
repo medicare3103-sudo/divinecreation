@@ -1,0 +1,35 @@
+services:
+  - type: web
+    name: divine-creation-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11.11"
+      - key: MONGODB_URI
+        sync: false
+      - key: MONGODB_DB_NAME
+        value: divine_creation
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRE_HOURS
+        value: "24"
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: CORS_ORIGINS
+        value: https://www.divinecreation.co.in,https://divinecreation.co.in
+      - key: SITE_URL
+        value: https://www.divinecreation.co.in
+      - key: COMPANY_EMAIL
+        value: inquiry@divinecreation.co.in
+      - key: COMPANY_WHATSAPP
+        value: "919737250868"
+      - key: COMPANY_ADDRESS
+        value: F-217 RRTM-2, Saroli, Surat, Gujarat, India

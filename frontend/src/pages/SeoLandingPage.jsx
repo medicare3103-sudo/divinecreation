@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowRight, CheckCircle2 } from 'lucide-react';
+import ProductCard from '../components/ProductCard';
 import EnquiryForm from '../components/EnquiryForm';
 import CategoryEnquiryDialog from '../components/CategoryEnquiryDialog';
-import { getCategories, getSeoPage } from '../lib/api';
+import { getSeoPage } from '../lib/api';
 import { usePageSeo } from '../lib/seo';
 
 export default function SeoLandingPage() {
   const { slug } = useParams();
   const [data, setData] = useState(null);
-  const [categories, setCategories] = useState([]);
   const [error, setError] = useState('');
   const [enquiryTarget, setEnquiryTarget] = useState(null);
   const enquiryDialogRef = useRef(null);
@@ -18,11 +18,10 @@ export default function SeoLandingPage() {
     let alive = true;
     setData(null);
     setError('');
-    Promise.all([getSeoPage(slug), getCategories()])
-      .then(([res, cats]) => {
+    getSeoPage(slug)
+      .then((res) => {
         if (!alive) return;
         setData(res);
-        setCategories(cats);
       })
       .catch(() => {
         if (alive) setError('Page not found.');
@@ -33,9 +32,6 @@ export default function SeoLandingPage() {
   }, [slug]);
 
   const page = data?.page;
-  const matchedCategory = page?.category_slug
-    ? categories.find((c) => c.slug === page.category_slug)
-    : null;
 
   usePageSeo({
     title: page?.seo_title || 'Divine Creation Fabric Guide',
@@ -80,7 +76,7 @@ export default function SeoLandingPage() {
     );
   }
 
-  const displayCategories = matchedCategory ? [matchedCategory] : categories.slice(0, 4);
+  const relatedProducts = data?.products || [];
 
   return (
     <>
@@ -134,31 +130,18 @@ export default function SeoLandingPage() {
         </div>
       </section>
 
-      {displayCategories.length > 0 && (
+      {relatedProducts.length > 0 && (
         <section className="dc-section dc-surface-beige">
           <div className="container-xl">
-            <span className="dc-eyebrow">Available Types</span>
-            <h2 className="dc-section-title mb-4">Select a Fabric Type to Enquire</h2>
+            <span className="dc-eyebrow">Available Products</span>
+            <h2 className="dc-section-title mb-4">Products in This Collection</h2>
             <div className="row g-4">
-              {displayCategories.map((cat) => (
-                <div className={displayCategories.length === 1 ? 'col-12' : 'col-md-6'} key={cat.id}>
-                  <div className="p-4 border h-100" style={{ background: 'var(--dc-ivory-soft)', borderColor: 'var(--dc-border-gold)' }}>
-                    <h3 className="h5 dc-heading mb-2">{cat.name}</h3>
-                    <p className="small mb-3" style={{ color: 'var(--dc-muted)' }}>{cat.description}</p>
-                    <div className="dc-type-grid">
-                      {(cat.subcategories || []).map((typeName) => (
-                        <button
-                          key={typeName}
-                          type="button"
-                          onClick={() => openEnquiry(cat.name, typeName)}
-                          className="dc-type-tile"
-                        >
-                          <span className="small fw-medium">{typeName}</span>
-                          <ArrowRight size={14} className="flex-shrink-0" style={{ color: 'var(--dc-burgundy)' }} />
-                        </button>
-                      ))}
-                    </div>
-                  </div>
+              {relatedProducts.map((p) => (
+                <div className="col-md-6 col-lg-4" key={p.id}>
+                  <ProductCard
+                    product={p}
+                    onRequestPrice={(prod) => openEnquiry(prod.category_name, prod.name)}
+                  />
                 </div>
               ))}
             </div>
@@ -176,7 +159,7 @@ export default function SeoLandingPage() {
           </div>
           <EnquiryForm
             headingId="seo-guide-enq-heading"
-            defaultCategory={matchedCategory?.name || ''}
+            defaultCategory={page.eyebrow || ''}
             defaultRequirement={page.h1}
           />
         </div>

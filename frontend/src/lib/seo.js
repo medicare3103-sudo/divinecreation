@@ -1,11 +1,10 @@
 import { useEffect } from 'react';
 import { SITE_CONFIG } from '../config/siteConfig';
 
-export function usePageSeo({ title, description, canonicalPath = '', structuredData = null }) {
+export function usePageSeo({ title, description, canonicalPath = '', ogImage = '', structuredData = null }) {
   useEffect(() => {
-    const fullTitle = title
-      ? `${title}`
-      : 'Divine Creation | Premium Textile Manufacturer & Exporter — Surat, India';
+    const fullTitle =
+      title || 'Divine Creation | Premium Textile Manufacturer & Exporter — Surat, India';
     document.title = fullTitle;
 
     const setMeta = (selector, attrName, attrVal, content) => {
@@ -19,18 +18,29 @@ export function usePageSeo({ title, description, canonicalPath = '', structuredD
       el.setAttribute('content', content);
     };
 
+    const canonicalUrl = canonicalPath ? `${SITE_CONFIG.siteUrl}${canonicalPath}` : '';
+
     setMeta('meta[name="description"]', 'name', 'description', description);
     setMeta('meta[property="og:title"]', 'property', 'og:title', fullTitle);
     setMeta('meta[property="og:description"]', 'property', 'og:description', description);
+    setMeta('meta[name="twitter:title"]', 'name', 'twitter:title', fullTitle);
+    setMeta('meta[name="twitter:description"]', 'name', 'twitter:description', description);
 
-    if (canonicalPath) {
+    if (canonicalUrl) {
+      setMeta('meta[property="og:url"]', 'property', 'og:url', canonicalUrl);
       let link = document.querySelector('link[rel="canonical"]');
       if (!link) {
         link = document.createElement('link');
         link.setAttribute('rel', 'canonical');
         document.head.appendChild(link);
       }
-      link.setAttribute('href', `${SITE_CONFIG.siteUrl}${canonicalPath}`);
+      link.setAttribute('href', canonicalUrl);
+    }
+
+    if (ogImage) {
+      const absImg = ogImage.startsWith('http') ? ogImage : `${SITE_CONFIG.siteUrl}${ogImage}`;
+      setMeta('meta[property="og:image"]', 'property', 'og:image', absImg);
+      setMeta('meta[name="twitter:image"]', 'name', 'twitter:image', absImg);
     }
 
     const existingJsonLd = document.getElementById('dc-jsonld');
@@ -47,5 +57,5 @@ export function usePageSeo({ title, description, canonicalPath = '', structuredD
       const el = document.getElementById('dc-jsonld');
       if (el) el.remove();
     };
-  }, [title, description, canonicalPath, structuredData]);
+  }, [title, description, canonicalPath, ogImage, structuredData]);
 }

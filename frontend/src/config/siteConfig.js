@@ -11,13 +11,13 @@ export const SITE_CONFIG = {
     cityState: 'Surat, Gujarat, India',
     full: 'F-217 RRTM-2, Saroli, Surat, Gujarat, India',
   },
-  // Replace with verified WhatsApp number (international format, digits only, no + or spaces)
-  whatsappNumber: '910000000000',
-  whatsappDisplay: 'Configure in siteConfig.js',
-  // Replace with verified business email
-  email: 'enquiries@divinecreation.example',
-  // Replace with live production domain
-  siteUrl: import.meta.env.VITE_SITE_URL || 'https://divinecreation.example',
+  // Verified WhatsApp number (international format, digits only for wa.me links)
+  whatsappNumber: '919737250868',
+  whatsappDisplay: '+91 97372 50868',
+  // Verified business email
+  email: 'inquiry@divinecreation.co.in',
+  // Verified live production domain
+  siteUrl: import.meta.env.VITE_SITE_URL || 'https://www.divinecreation.co.in',
   // Replace with actual social profile URLs when available (leave empty to hide icons)
   socialLinks: {
     instagram: '',
@@ -53,7 +53,7 @@ export const SITE_CONFIG = {
     'Order Confirmed',
     'Closed',
   ],
-  isContactPlaceholder: true,
+  isContactPlaceholder: false,
 };
 
 export function buildWhatsAppUrl(message) {

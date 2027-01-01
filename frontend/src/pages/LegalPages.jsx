@@ -1,4 +1,4 @@
-import { SITE_CONFIG } from '../config/siteConfig';
+import { buildWhatsAppUrl, SITE_CONFIG } from '../config/siteConfig';
 import { usePageSeo } from '../lib/seo';
 
 export function PrivacyPolicyPage() {
@@ -37,9 +37,20 @@ export function PrivacyPolicyPage() {
           <h2 className="h5 dc-display mt-4">Contact for Data Requests</h2>
           <p className="small mb-0" style={{ color: 'var(--dc-muted)' }}>
             To request correction or removal of submitted enquiry records, contact{' '}
-            <a href={`mailto:${SITE_CONFIG.email}`} className="text-decoration-underline">
-              {SITE_CONFIG.email}
-            </a>.
+            {SITE_CONFIG.email ? (
+              <a href={`mailto:${SITE_CONFIG.email}`} className="text-decoration-underline">
+                {SITE_CONFIG.email}
+              </a>
+            ) : (
+              <a
+                href={buildWhatsAppUrl('Hello Divine Creation, I have a privacy or data request.')}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-decoration-underline"
+              >
+                WhatsApp {SITE_CONFIG.whatsappDisplay}
+              </a>
+            )}.
           </p>
         </div>
       </section>

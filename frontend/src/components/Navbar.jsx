@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { Menu, MessageCircle, Search, X } from 'lucide-react';
+import { Mail, Menu, MessageCircle, Phone, Search, X } from 'lucide-react';
 import BrandMark from './BrandMark';
 import { buildWhatsAppUrl, SITE_CONFIG } from '../config/siteConfig';
-import { getCategories } from '../lib/api';
+import { getCategories, getProducts } from '../lib/api';
 
 const NAV_ITEMS = [
   { to: '/', label: 'Home' },
@@ -23,6 +23,7 @@ export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [categories, setCategories] = useState([]);
+  const [products, setProducts] = useState([]);
 
   const searchDialogRef = useRef(null);
   const searchInputRef = useRef(null);
@@ -39,9 +40,15 @@ export default function Navbar() {
   }, [pathname]);
 
   useEffect(() => {
-    getCategories()
-      .then((cats) => setCategories(cats))
-      .catch(() => setCategories([]));
+    Promise.all([getCategories(), getProducts()])
+      .then(([cats, prods]) => {
+        setCategories(cats);
+        setProducts(prods);
+      })
+      .catch(() => {
+        setCategories([]);
+        setProducts([]);
+      });
   }, []);
 
   const searchResults = useMemo(() => {
@@ -49,34 +56,34 @@ export default function Navbar() {
     if (q.length < 2) return [];
     const hits = [];
     categories.forEach((cat) => {
-      if (
-        cat.name.toLowerCase().includes(q) ||
-        (cat.description || '').toLowerCase().includes(q)
-      ) {
+      if (cat.name.toLowerCase().includes(q)) {
         hits.push({
           key: `cat-${cat.slug}`,
           label: cat.name,
-          subtitle: `Fabric Category · ${cat.availability_status}`,
+          subtitle: `Category · ${cat.subcategories?.length || 0} products`,
           image: cat.image_url,
           to: `/collections?category=${encodeURIComponent(cat.slug)}`,
         });
       }
-      (cat.subcategories || []).forEach((sub) => {
-        if (sub.toLowerCase().includes(q)) {
-          hits.push({
-            key: `sub-${cat.slug}-${sub}`,
-            label: sub,
-            subtitle: `Inside ${cat.name} · Enquire directly`,
-            image: cat.image_url,
-            to: `/contact?category=${encodeURIComponent(cat.name)}&product=${encodeURIComponent(sub)}#enquiry-form`,
-          });
-        }
-      });
+    });
+    products.forEach((prod) => {
+      if (
+        prod.name.toLowerCase().includes(q) ||
+        prod.category_name.toLowerCase().includes(q)
+      ) {
+        hits.push({
+          key: `prod-${prod.slug}`,
+          label: prod.name,
+          subtitle: `Inside ${prod.category_name}`,
+          image: prod.image_url,
+          to: `/products/${prod.slug}`,
+        });
+      }
     });
     return hits.slice(0, 8);
-  }, [searchQuery, categories]);
+  }, [searchQuery, categories, products]);
 
-  const solid = scrolled || !isHome || mobileOpen;
+  const solid = true; // Crisp light ivory editorial header across all pages
 
   const openSearch = () => {
     if (searchDialogRef.current) {
@@ -99,7 +106,7 @@ export default function Navbar() {
   return (
     <>
       <header
-        className={`dc-navbar ${solid ? 'dc-navbar--solid' : 'dc-navbar--transparent'}`}
+        className={`dc-navbar dc-navbar--solid ${scrolled || !isHome ? 'dc-navbar--scrolled' : ''}`}
       >
         <div className="container-xl d-flex align-items-center justify-content-between gap-3">
           {/* Left: Brand Logo */}
@@ -174,11 +181,27 @@ export default function Navbar() {
               <MessageCircle size={17} strokeWidth={1.7} />
             </a>
 
+            <a
+              href={`tel:+${SITE_CONFIG.whatsappNumber}`}
+              className="dc-icon-btn d-none d-sm-inline-flex"
+              aria-label={`Call ${SITE_CONFIG.whatsappDisplay}`}
+            >
+              <Phone size={16} strokeWidth={1.7} />
+            </a>
+
+            {SITE_CONFIG.email && (
+              <a
+                href={`mailto:${SITE_CONFIG.email}`}
+                className="dc-icon-btn d-none d-md-inline-flex"
+                aria-label={`Email ${SITE_CONFIG.email}`}
+              >
+                <Mail size={16} strokeWidth={1.7} />
+              </a>
+            )}
+
             <Link
               to="/contact#enquiry-form"
-              className={`dc-btn dc-btn-sm d-none d-md-inline-flex ${
-                solid ? 'dc-btn-primary' : 'dc-btn-gold'
-              }`}
+              className="dc-btn dc-btn-sm dc-btn-primary d-none d-md-inline-flex"
             >
               Request a Quote
             </Link>
@@ -290,7 +313,7 @@ export default function Navbar() {
                   className="dc-form-control"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="e.g. Shirting, Nida, Crepe, Poplin, Twill, Uniform..."
+                  placeholder="e.g. Shirting, Velvet Brasso, Jacquard, Silk, Beaded..."
                 />
                 <button type="submit" className="dc-btn dc-btn-primary">
                   Search
@@ -302,7 +325,7 @@ export default function Navbar() {
           <div className="mt-4" aria-live="polite">
             {searchQuery.trim().length >= 2 && searchResults.length === 0 && (
               <p className="small text-muted mb-0">
-                No matching fabric types found. Try &ldquo;Shirting&rdquo;, &ldquo;Abaya&rdquo;, &ldquo;Nida&rdquo;, &ldquo;Crepe&rdquo;, &ldquo;Polyester&rdquo;, or &ldquo;Blends&rdquo;.
+                No matching categories or products found. Try &ldquo;Shirting&rdquo;, &ldquo;Suiting&rdquo;, &ldquo;Velvet&rdquo;, &ldquo;Jacquard&rdquo;, &ldquo;Velvet Brasso&rdquo;, &ldquo;BSY&rdquo;, &ldquo;Cotton&rdquo;, or &ldquo;Silk&rdquo;.
               </p>
             )}
             {searchResults.length > 0 && (
